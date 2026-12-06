@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}{{ hospital.name }} – GovHospital Connect{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <a href="{{ url_for('index') }}" class="back-link">&larr; Back to GovHospital Connect</a>
+
+        <div class="detail-header-card">
+            <div class="badges-row">
+                <span class="badge badge-blue">{{ hospital.district_name }} District</span>
+                <span class="badge badge-teal">{{ hospital.category }}</span>
+                {% if hospital.is_sample_data %}
+                    <span class="badge badge-warn">Sample / Representative Record</span>
+                {% endif %}
+            </div>
+
+            <h1>{{ hospital.name }}</h1>
+            <p class="detail-address">{{ hospital.address }} {% if hospital.pincode %}- {{ hospital.pincode }}{% endif %}</p>
+
+            <div class="detail-actions">
+                {% if hospital.phone.startswith('0') or hospital.phone.startswith('+') or hospital.phone[0].isdigit() %}
+                    <a href="tel:{{ hospital.phone }}" class="btn btn-outline">📞 Call Hospital: {{ hospital.phone }}</a>
+                {% else %}
+                    <span class="btn btn-disabled">📞 {{ hospital.phone }}</span>
+                {% endif %}
+
+                <a href="https://www.google.com/maps/dir/?api=1&destination={{ hospital.latitude }},{{ hospital.longitude }}" target="_blank" rel="noopener" class="btn btn-primary">
+                    🗺️ Google Maps Directions
+                </a>
+            </div>
+        </div>
+
+        <div class="detail-two-col">
+            <!-- Left Column: Free Services & Facilities -->
+            <div class="detail-card">
+                <h2>Verified Healthcare Services &amp; Free Entitlements</h2>
+                <p class="muted-note">Service availability at this specific facility tier:</p>
+
+                <div class="service-checklist">
+                    {% for service_name, is_available in hospital.free_services.items() %}
+                        <div class="service-row {{ 'available' if is_available else 'unavailable' }}">
+                            <span>{{ service_name }}</span>
+                            <strong>{{ 'Available (Free / Subsidised)' if is_available else 'Not Available at Tier / Referral Only' }}</strong>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <h3>Available Clinical Facilities</h3>
+                <div class="tag-cloud">
+                    {% for fac in hospital.facilities %}
+                        <span class="facility-tag">{{ fac }}</span>
+                    {% endfor %}
+                </div>
+
+                {% if hospital.schemes_supported %}
+                    <h3>Supported Government Schemes</h3>
+                    <p>{{ hospital.schemes_supported }}</p>
+                {% endif %}
+
+                {% if hospital.notes %}
+                    <div class="note-box">
+                        <strong>Verification Note:</strong> {{ hospital.notes }}
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Right Column: Location Map & District Blood Banks -->
+            <div class="detail-card">
+                <h2>Hospital Map Location</h2>
+                <div id="detailMap" class="detail-map-canvas"
+                     data-lat="{{ hospital.latitude }}"
+                     data-lng="{{ hospital.longitude }}"
+                     data-name="{{ hospital.name }}"></div>
+
+                <h3 style="margin-top: 1.5rem;">Blood Centres in {{ hospital.district_name }} District</h3>
+                <ul class="mini-bank-list">
+                    {% for b in nearby_banks %}
+                        <li>
+                            <strong>{{ b.name }}</strong> ({{ b.ownership }})<br>
+                            <small>{{ b.address }} • Contact: {{ b.phone }}</small><br>
+                            <a href="https://www.google.com/maps/dir/?api=1&destination={{ b.latitude }},{{ b.longitude }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline" style="margin-top: 0.45rem;">
+                                🗺️ Google Maps Directions
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const mapEl = document.getElementById("detailMap");
+        const lat = parseFloat(mapEl.dataset.lat);
+        const lng = parseFloat(mapEl.dataset.lng);
+        const name = mapEl.dataset.name;
+
+        const map = L.map("detailMap").setView([lat, lng], 15);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "&copy; OpenStreetMap contributors"
+        }).addTo(map);
+
+        L.marker([lat, lng]).addTo(map)
+            .bindPopup(`
+                <strong>${name}</strong><br>
+                <a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" rel="noopener">Open in Google Maps</a>
+            `)
+            .openPopup();
+    });
+</script>
+{% endblock %}

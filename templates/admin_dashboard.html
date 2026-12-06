@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard – Karnataka Health Locator{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <h1>Healthcare &amp; Blood Bank Administration</h1>
+                <p>Logged in as <strong>{{ session.get('admin_username') }}</strong>. All changes immediately update the SQLite database and public portal.</p>
+            </div>
+        </div>
+
+        <!-- 1. Expand Karnataka Districts -->
+        <div class="admin-panel-card">
+            <h2>1. Expand Coverage: Add New Karnataka District</h2>
+            <form method="POST" action="{{ url_for('add_district') }}" class="inline-admin-form">
+                <input type="text" name="name" placeholder="District Name (e.g., Mysuru, Mandya)" required>
+                <input type="number" step="any" name="center_lat" placeholder="Center Latitude (e.g., 12.2958)" required>
+                <input type="number" step="any" name="center_lng" placeholder="Center Longitude (e.g., 76.6394)" required>
+                <button type="submit" class="btn btn-primary">+ Add District</button>
+            </form>
+            <div class="tag-cloud" style="margin-top: 0.75rem;">
+                {% for d in districts %}
+                    <span class="facility-tag">Active: {{ d.name }} ({{ d.center_lat }}, {{ d.center_lng }})</span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- 2. Add / Edit Hospital Form -->
+        <div class="admin-panel-card" id="hospitalFormCard">
+            <h2 id="hospitalFormTitle">2. Add or Edit Government Hospital</h2>
+            <form method="POST" action="{{ url_for('save_hospital') }}" id="hospitalAdminForm">
+                <input type="hidden" name="hospital_id" id="edit_hospital_id">
+
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label>District</label>
+                        <select name="district_id" id="edit_h_district" required>
+                            {% for d in districts %}
+                                <option value="{{ d.id }}">{{ d.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Hospital Name</label>
+                        <input type="text" name="name" id="edit_h_name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Category</label>
+                        <select name="category" id="edit_h_category" required>
+                            <option value="District Hospital">District Hospital</option>
+                            <option value="Taluk Hospital">Taluk Hospital</option>
+                            <option value="CHC">CHC</option>
+                            <option value="PHC">PHC</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label>Full Address</label>
+                        <input type="text" name="address" id="edit_h_address" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Pincode</label>
+                        <input type="text" name="pincode" id="edit_h_pincode">
+                    </div>
+                    <div class="form-group">
+                        <label>Verified Phone (leave blank if unlisted)</label>
+                        <input type="text" name="phone" id="edit_h_phone" placeholder="e.g., 08172-231699">
+                    </div>
+                </div>
+
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label>Latitude</label>
+                        <input type="number" step="any" name="latitude" id="edit_h_lat" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Longitude</label>
+                        <input type="number" step="any" name="longitude" id="edit_h_lng" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Facilities (Comma-separated)</label>
+                        <input type="text" name="facilities" id="edit_h_facilities" placeholder="24x7 Emergency, ICU, Lab, Pharmacy">
+                    </div>
+                </div>
+
+                <div class="checkbox-bar">
+                    <label><input type="checkbox" name="srv_consultation" id="srv_consultation" checked> Free Consultation</label>
+                    <label><input type="checkbox" name="srv_medicines" id="srv_medicines" checked> Free Medicines</label>
+                    <label><input type="checkbox" name="srv_diagnostics" id="srv_diagnostics" checked> Diagnostic Tests</label>
+                    <label><input type="checkbox" name="srv_admission" id="srv_admission" checked> Hospital Admission</label>
+                    <label><input type="checkbox" name="srv_surgery" id="srv_surgery"> Surgery</label>
+                    <label><input type="checkbox" name="srv_emergency" id="srv_emergency" checked> Emergency Services</label>
+                    <label><input type="checkbox" name="is_sample_data" id="edit_h_sample"> Mark as Sample Data</label>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>Supported Schemes</label>
+                        <input type="text" name="schemes_supported" id="edit_h_schemes" value="AB-ArK (Ayushman Bharat - Arogya Karnataka)">
+                    </div>
+                    <div class="form-group">
+                        <label>Verification / Clinical Notes</label>
+                        <input type="text" name="notes" id="edit_h_notes">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Save Hospital Record</button>
+                <button type="button" class="btn btn-outline" onclick="resetHospitalForm()">Clear Form</button>
+            </form>
+
+            <!-- Existing Hospitals Table -->
+            <div class="table-responsive" style="margin-top: 1.5rem;">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>District</th>
+                            <th>Hospital Name</th>
+                            <th>Category</th>
+                            <th>Phone</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for h in hospitals %}
+                        <tr>
+                            <td>{{ h.district_name }}</td>
+                            <td>
+                                {{ h.name }}
+                                {% if h.is_sample_data %}<span class="badge badge-warn">Sample</span>{% endif %}
+                            </td>
+                            <td>{{ h.category }}</td>
+                            <td>{{ h.phone }}</td>
+                            <td class="action-cells">
+                                <button type="button" class="btn btn-sm btn-outline edit-hospital-btn"
+                                    data-hospital='{{ h | tojson | forceescape }}'>Edit</button>
+                                <form method="POST" action="{{ url_for('delete_hospital', hospital_id=h.id) }}" onsubmit="return confirm('Delete this hospital?');">
+                                    <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 3. Manage Blood Banks & Verified Stock -->
+        <div class="admin-panel-card">
+            <h2>3. Manage Blood Banks &amp; Verified Stock</h2>
+            <form method="POST" action="{{ url_for('save_blood_bank') }}" style="margin-bottom: 1.5rem;">
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label>District</label>
+                        <select name="district_id" required>
+                            {% for d in districts %}
+                                <option value="{{ d.id }}">{{ d.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Blood Bank Name</label>
+                        <input type="text" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Ownership</label>
+                        <select name="ownership">
+                            <option value="Government">Government</option>
+                            <option value="Charitable / Voluntary">Charitable / Voluntary</option>
+                            <option value="Private">Private</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label>Address</label>
+                        <input type="text" name="address" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Contact Phone</label>
+                        <input type="text" name="phone" placeholder="Leave blank if unlisted">
+                    </div>
+                    <div class="form-group">
+                        <label>Latitude &amp; Longitude</label>
+                        <div style="display:flex; gap:0.5rem;">
+                            <input type="number" step="any" name="latitude" placeholder="Lat" required>
+                            <input type="number" step="any" name="longitude" placeholder="Lng" required>
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">+ Add Blood Bank</button>
+            </form>
+
+            {% for b in blood_banks %}
+            <div class="stock-admin-box">
+                <div class="stock-box-header">
+                    <div>
+                        <strong>{{ b.name }}</strong> ({{ b.district_name }} • {{ b.ownership }})
+                        <div class="muted-note">{{ b.address }} | Phone: {{ b.phone }}</div>
+                    </div>
+                    <form method="POST" action="{{ url_for('delete_blood_bank', bank_id=b.id) }}" onsubmit="return confirm('Delete this blood bank?');">
+                        <button type="submit" class="btn btn-sm btn-danger">Delete Bank</button>
+                    </form>
+                </div>
+
+                <form method="POST" action="{{ url_for('update_blood_stock', bank_id=b.id) }}">
+                    <div class="stock-inputs-row">
+                        {% for s in b.stock %}
+                            <div class="bg-input-cell">
+                                <label>{{ s.blood_group }}</label>
+                                <input type="number" min="0" name="units_{{ s.blood_group }}" value="{{ s.units_available if s.units_available is not none else '' }}" placeholder="Units">
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <div class="stock-verify-bar">
+                        <label>
+                            <input type="checkbox" name="is_verified" {% if b.stock[0].is_verified %}checked{% endif %}>
+                            <strong>Mark Stock as Verified</strong>
+                        </label>
+                        <input type="text" name="verification_source" value="{{ b.stock[0].verification_source if b.stock[0].is_verified else '' }}" placeholder="Required source (e.g., eRaktKosh Portal / Direct Desk Call)">
+                        <button type="submit" class="btn btn-sm btn-primary">Update Stock</button>
+                    </div>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function populateHospitalEdit(h) {
+    document.getElementById("hospitalFormTitle").innerText = "Editing: " + h.name;
+    document.getElementById("edit_hospital_id").value = h.id;
+    document.getElementById("edit_h_district").value = h.district_id;
+    document.getElementById("edit_h_name").value = h.name;
+    document.getElementById("edit_h_category").value = h.category;
+    document.getElementById("edit_h_address").value = h.address;
+    document.getElementById("edit_h_pincode").value = h.pincode || "";
+    document.getElementById("edit_h_phone").value = h.phone;
+    document.getElementById("edit_h_lat").value = h.latitude;
+    document.getElementById("edit_h_lng").value = h.longitude;
+    document.getElementById("edit_h_facilities").value = h.facilities.join(", ");
+    document.getElementById("edit_h_schemes").value = h.schemes_supported || "";
+    document.getElementById("edit_h_notes").value = h.notes || "";
+    document.getElementById("edit_h_sample").checked = Boolean(h.is_sample_data);
+
+    const freeSrv = h.free_services || {};
+    document.getElementById("srv_consultation").checked = Boolean(freeSrv["Free Consultation"]);
+    document.getElementById("srv_medicines").checked = Boolean(freeSrv["Medicines"]);
+    document.getElementById("srv_diagnostics").checked = Boolean(freeSrv["Diagnostic Tests"]);
+    document.getElementById("srv_admission").checked = Boolean(freeSrv["Hospital Admission"]);
+    document.getElementById("srv_surgery").checked = Boolean(freeSrv["Surgery"]);
+    document.getElementById("srv_emergency").checked = Boolean(freeSrv["Emergency Services"]);
+
+    document.getElementById("hospitalFormCard").scrollIntoView({ behavior: "smooth" });
+}
+
+function resetHospitalForm() {
+    document.getElementById("hospitalFormTitle").innerText = "2. Add or Edit Government Hospital";
+    document.getElementById("hospitalAdminForm").reset();
+    document.getElementById("edit_hospital_id").value = "";
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(".edit-hospital-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            populateHospitalEdit(JSON.parse(btn.dataset.hospital));
+        });
+    });
+});
+</script>
+{% endblock %}

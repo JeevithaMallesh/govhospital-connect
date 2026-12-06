@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Login – Karnataka Health Locator{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container auth-wrapper">
+        <div class="auth-card">
+            <h2>Administrator Portal Login</h2>
+            <p>Authorized health administrators can add districts, manage government hospital records, and publish verified blood bank stock.</p>
+
+            <form method="POST" action="{{ url_for('admin_login') }}">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" required placeholder="Enter admin username">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required placeholder="Enter password">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Sign In to Dashboard</button>
+            </form>
+
+            <div class="demo-credentials">
+                <small><strong>Default Local Setup Credentials:</strong><br>
+                Username: <code>admin</code> | Password: <code>KarnatakaHealth@2026</code></small>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

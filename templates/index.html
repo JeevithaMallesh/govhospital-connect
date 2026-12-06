@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-glow"></div>
+    <div class="container">
+        <div class="hero-content">
+            <div class="hero-top-meta">
+                <span class="pill-tag" data-i18n="hero_pill">✨ Karnataka Public Healthcare &amp; Blood Centre Network</span>
+                <div class="hero-stats-inline">
+                    <span><strong data-i18n="hero_districts">Hassan &amp; Ramanagara</strong></span>
+                    <span>•</span>
+                    <span><strong data-i18n="hero_maps">Google Maps Turn-by-Turn</strong></span>
+                </div>
+            </div>
+
+            <h1 data-i18n="hero_title">GovHospital Connect</h1>
+            <p class="hero-lead" data-i18n="hero_lead">Browse government hospitals by district and taluk or switch directly to the blood bank directory with Google Maps directions.</p>
+
+            <div class="view-tabs" role="tablist" aria-label="Directory Views">
+                <button type="button" class="view-tab active" data-view-target="hospitals" data-i18n="tab_hospitals">
+                    🏥 Government Hospitals
+                </button>
+                <button type="button" class="view-tab" data-view-target="blood-banks" data-i18n="tab_blood_banks">
+                    🩸 Blood Bank Directory
+                </button>
+                <button type="button" class="view-tab" data-view-target="map" data-i18n="tab_map">
+                    🗺️ Live District Map
+                </button>
+                <button type="button" class="view-tab" data-view-target="free-care" data-i18n="tab_free_care">
+                    🛡️ Free Healthcare Guide
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- VIEW 1: GOVERNMENT HOSPITALS -->
+<section id="view-hospitals" class="section app-view active">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <span class="section-eyebrow" data-i18n="eyebrow_hospitals">PAGE 1 OF 4 • VERIFIED FACILITIES</span>
+                <h2 data-i18n="hospitals_heading">Government Hospitals Directory</h2>
+                <p id="hospitalCountText">Select a district and taluk, then click Search Hospitals.</p>
+            </div>
+            <button type="button" class="btn btn-primary" data-view-target="blood-banks" data-i18n="next_blood_banks">
+                Next: Blood Bank Directory →
+            </button>
+        </div>
+
+        <div class="search-panel standalone-panel">
+            <div class="filter-group">
+                <label for="districtFilter" data-i18n="label_district">1. Select District</label>
+                <select id="districtFilter">
+                    <option value="" data-i18n="opt_all_districts">All Districts (Hassan &amp; Ramanagara)</option>
+                    {% for d in districts %}
+                        <option value="{{ d.id }}" data-raw-district="{{ d.name }}" data-lat="{{ d.center_lat }}" data-lng="{{ d.center_lng }}">{{ d.name }} District</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="talukFilter" data-i18n="label_taluk">2. Select Taluk</label>
+                <select id="talukFilter">
+                    <option value="" data-i18n="opt_all_taluks">All Taluks</option>
+                </select>
+            </div>
+
+            <div class="filter-group search-input-wrap">
+                <label for="searchInput" data-i18n="label_search_hospital">3. Search Hospital Name</label>
+                <input type="text" id="searchInput" placeholder="e.g., HIMS, Arsikere, Channapatna...">
+            </div>
+
+            <div class="filter-group search-btn-wrap">
+                <label>&nbsp;</label>
+                <button type="button" id="searchHospitalsBtn" class="btn btn-primary search-submit-btn" data-i18n="btn_search_hospitals">🔍 Search Hospitals</button>
+            </div>
+        </div>
+
+        <div id="hospitalsGrid" class="cards-grid" style="margin-top: 1.75rem;"></div>
+
+        <div class="view-footer-nav">
+            <span></span>
+            <button type="button" class="btn btn-primary" data-view-target="blood-banks" data-i18n="next_blood_banks">
+                Next Page: Blood Bank Directory →
+            </button>
+        </div>
+    </div>
+</section>
+
+<!-- VIEW 2: BLOOD BANKS -->
+<section id="view-blood-banks" class="section app-view">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <span class="section-eyebrow" data-i18n="eyebrow_blood_banks">PAGE 2 OF 4 • EMERGENCY BLOOD CENTRES</span>
+                <h2 data-i18n="blood_heading">Blood Bank Directory (Government &amp; Non-Government)</h2>
+                <p data-i18n="blood_sub">Stock counts appear only when verified from an official source. Unverified entries require phone confirmation.</p>
+            </div>
+            <button type="button" class="btn btn-outline" data-view-target="hospitals" data-i18n="prev_hospitals">
+                ← Back to Hospitals
+            </button>
+        </div>
+
+        <div class="search-panel standalone-panel">
+            <div class="filter-group">
+                <label for="bloodDistrictFilter" data-i18n="label_district">1. Filter by District</label>
+                <select id="bloodDistrictFilter">
+                    <option value="" data-i18n="opt_all_districts">All Districts (Hassan &amp; Ramanagara)</option>
+                    {% for d in districts %}
+                        <option value="{{ d.id }}" data-raw-district="{{ d.name }}">{{ d.name }} District</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="bloodOwnershipFilter" data-i18n="label_ownership">2. Filter by Type</label>
+                <select id="bloodOwnershipFilter">
+                    <option value="" data-i18n="opt_all_types">All (Government &amp; Non-Government)</option>
+                    <option value="Government" data-i18n="opt_govt_only">Government Only</option>
+                    <option value="Non-Government" data-i18n="opt_nongovt_only">Non-Government Only</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="bloodGroupFilter" data-i18n="label_blood_group">3. Highlight Blood Group</label>
+                <select id="bloodGroupFilter">
+                    <option value="" data-i18n="opt_all_groups">All 8 Groups</option>
+                    <option value="A+">A+</option>
+                    <option value="A-">A-</option>
+                    <option value="B+">B+</option>
+                    <option value="B-">B-</option>
+                    <option value="AB+">AB+</option>
+                    <option value="AB-">AB-</option>
+                    <option value="O+">O+</option>
+                    <option value="O-">O-</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="bloodBanksGrid" class="cards-grid" style="margin-top: 1.75rem;"></div>
+
+        <div class="view-footer-nav">
+            <button type="button" class="btn btn-outline" data-view-target="hospitals" data-i18n="prev_hospitals">
+                ← Previous: Government Hospitals
+            </button>
+            <button type="button" class="btn btn-primary" data-view-target="map" data-i18n="next_map">
+                Next Page: Live District Map →
+            </button>
+        </div>
+    </div>
+</section>
+
+<!-- VIEW 3: INTERACTIVE MAP -->
+<section id="view-map" class="section app-view">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <span class="section-eyebrow" data-i18n="eyebrow_map">PAGE 3 OF 4 • LIVE GEOLOCATION</span>
+                <h2 data-i18n="map_heading">District Healthcare &amp; Blood Bank Map</h2>
+                <p data-i18n="map_sub">Click any hospital or blood centre pin to view details and open Google Maps turn-by-turn directions.</p>
+            </div>
+            <div class="map-legend">
+                <span class="legend-item"><span class="dot dot-blue"></span> <span data-i18n="legend_hospital">Govt. Hospital</span></span>
+                <span class="legend-item"><span class="dot dot-red"></span> <span data-i18n="legend_blood">Blood Bank</span></span>
+            </div>
+        </div>
+
+        <div class="map-frame">
+            <div id="locatorMap" class="map-canvas"></div>
+        </div>
+
+        <div class="view-footer-nav">
+            <button type="button" class="btn btn-outline" data-view-target="blood-banks" data-i18n="prev_blood_banks">
+                ← Previous: Blood Bank Directory
+            </button>
+            <button type="button" class="btn btn-primary" data-view-target="free-care" data-i18n="next_free_care">
+                Next Page: Free Healthcare Guide →
+            </button>
+        </div>
+    </div>
+</section>
+
+<!-- VIEW 4: FREE HEALTHCARE GUIDE -->
+<section id="view-free-care" class="section app-view">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <span class="section-eyebrow" data-i18n="eyebrow_free_care">PAGE 4 OF 4 • CITIZEN ENTITLEMENTS</span>
+                <h2 data-i18n="free_heading">Free &amp; Subsidised Government Healthcare</h2>
+                <p data-i18n="free_sub">Service availability varies by facility tier (District Hospital vs. Taluk Hospital vs. PHC).</p>
+            </div>
+        </div>
+
+        <div class="info-grid">
+            <div class="info-card">
+                <div class="info-icon">🩺</div>
+                <h3 data-i18n="fc_1_t">Free Outpatient Consultation</h3>
+                <p data-i18n="fc_1_d">Available across PHCs, CHCs, Taluk, and District Hospitals in Karnataka with nominal or zero registration fees.</p>
+            </div>
+            <div class="info-card">
+                <div class="info-icon">💊</div>
+                <h3 data-i18n="fc_2_t">Essential Free Medicines</h3>
+                <p data-i18n="fc_2_d">Essential generic drugs are dispensed free at hospital pharmacies under state supply guidelines.</p>
+            </div>
+            <div class="info-card">
+                <div class="info-icon">🔬</div>
+                <h3 data-i18n="fc_3_t">Diagnostic &amp; Lab Tests</h3>
+                <p data-i18n="fc_3_d">Basic lab screening and imaging (at higher facilities) are available free or at subsidised rates.</p>
+            </div>
+            <div class="info-card">
+                <div class="info-icon">🛏️</div>
+                <h3 data-i18n="fc_4_t">Free Hospital Admission (IPD)</h3>
+                <p data-i18n="fc_4_d">General ward beds and inpatient nursing care are provided free at government hospitals.</p>
+            </div>
+            <div class="info-card">
+                <div class="info-icon">🛡️</div>
+                <h3 data-i18n="fc_5_t">Cashless Surgery (AB-ArK)</h3>
+                <p data-i18n="fc_5_d">Eligible BPL households receive coverage under Ayushman Bharat – Arogya Karnataka.</p>
+            </div>
+            <div class="info-card">
+                <div class="info-icon">🚑</div>
+                <h3 data-i18n="fc_6_t">24×7 Emergency &amp; Maternal Care</h3>
+                <p data-i18n="fc_6_d">Round-the-clock casualty support, 108 ambulance access, and maternal care support.</p>
+            </div>
+        </div>
+
+        <div class="view-footer-nav">
+            <button type="button" class="btn btn-outline" data-view-target="map" data-i18n="prev_map">
+                ← Previous: Live District Map
+            </button>
+            <button type="button" class="btn btn-primary" data-view-target="hospitals" data-i18n="back_hospitals">
+                Back to Page 1: Government Hospitals →
+            </button>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% endblock %}

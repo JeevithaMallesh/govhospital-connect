@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}GovHospital Connect | Karnataka Healthcare &amp; Blood Bank Locator{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Top Emergency Helpline Strip -->
+    <div class="emergency-strip">
+        <div class="container strip-inner">
+            <span><strong data-i18n="strip_label">Emergency Helplines:</strong> <span data-i18n="strip_amb">Ambulance</span> <strong>108</strong> • <span data-i18n="strip_health">Health Helpline</span> <strong>104</strong> • <span data-i18n="strip_police">Police</span> <strong>112</strong></span>
+            <div class="strip-pills">
+                <a href="tel:108" class="strip-pill" data-i18n="call_108">Call 108</a>
+                <a href="tel:104" class="strip-pill" data-i18n="call_104">Call 104</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Navigation Bar -->
+    <header class="navbar">
+        <div class="container nav-inner">
+            <a href="{{ url_for('index') }}" class="brand">
+                <span class="brand-badge">+</span>
+                <div>
+                    <span class="brand-title" data-i18n="brand_title">GovHospital Connect</span>
+                    <span class="brand-sub" data-i18n="brand_sub">Hassan &amp; Ramanagara • Govt. Hospitals &amp; Blood Banks</span>
+                </div>
+            </a>
+
+            <nav class="nav-links">
+                <a href="{{ url_for('index') }}#hospitals" data-nav-view="hospitals" data-i18n="nav_hospitals">🏥 Hospitals</a>
+                <a href="{{ url_for('index') }}#blood-banks" data-nav-view="blood-banks" data-i18n="nav_blood_banks">🩸 Blood Banks</a>
+                <a href="{{ url_for('index') }}#map" data-nav-view="map" data-i18n="nav_map">🗺️ Map</a>
+                <a href="{{ url_for('index') }}#free-care" data-nav-view="free-care" data-i18n="nav_free_care">🛡️ Free Care</a>
+                <button type="button" id="langToggleBtn" class="btn btn-sm btn-outline lang-btn" title="Switch Language (English / Hindi / Kannada)">
+                    🌐 EN
+                </button>
+                {% if session.get('admin_logged_in') %}
+                    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-sm btn-outline" data-i18n="nav_admin_panel">Admin Panel</a>
+                    <a href="{{ url_for('admin_logout') }}" class="btn btn-sm btn-primary" data-i18n="nav_logout">Logout</a>
+                {% else %}
+                    <a href="{{ url_for('admin_login') }}" class="btn btn-sm btn-outline" data-i18n="nav_admin_login">Admin Login</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="container flash-container">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Main Content -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container footer-grid">
+            <div>
+                <div class="footer-brand">
+                    <span class="brand-badge small">+</span>
+                    <h4 data-i18n="brand_title">GovHospital Connect</h4>
+                </div>
+                <p data-i18n="footer_about">Citizen-focused healthcare discovery portal for Hassan and Ramanagara districts in Karnataka. Blood bank unit counts are shown only when verified; unverified entries prompt phone confirmation.</p>
+            </div>
+            <div>
+                <h4 data-i18n="footer_contacts">Emergency &amp; Support Contacts</h4>
+                <ul>
+                    <li><strong data-i18n="footer_amb">Ambulance (Emergency):</strong> 108</li>
+                    <li><strong data-i18n="footer_health">State Health Helpline:</strong> 104</li>
+                    <li><strong data-i18n="footer_police">Integrated Emergency Response:</strong> 112</li>
+                    <li data-i18n="footer_blood_note">Confirm urgent blood availability directly by phone before travel</li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <div class="container">
+                <span data-i18n="footer_bottom">GovHospital Connect • Hassan &amp; Ramanagara Districts • Always verify urgent blood availability by phone.</span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
