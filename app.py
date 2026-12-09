@@ -404,6 +404,33 @@ def delete_blood_bank(bank_id):
     flash("Blood bank deleted.", "warning")
     return redirect(url_for("admin_dashboard"))
 
+from health_bot import generate_bot_reply
+
+DB_PATH = "health_locator.db"
+
+
+@app.route("/api/chat", methods=["POST"])
+def api_chat():
+    data = request.get_json(silent=True) or {}
+    message = (data.get("message") or "").strip()
+    lat = data.get("lat")
+    lng = data.get("lng")
+    lang = data.get("lang", "en")
+
+    if not message:
+        return jsonify({"reply": "Please type a symptom, taluk, or question.", "emergency": False, "hospitals": []})
+
+    try:
+        result = generate_bot_reply(
+            db_path=DB_PATH,
+            message=message,
+            user_lat=lat,
+            user_lng=lng,
+            lang=lang,
+        )
+        return jsonify(result)
+    except Exception as exc:
+        return jsonify({"reply": f"Chat error: {exc}", "emergency": False, "hospitals": []}), 500
 
 if __name__ == "__main__":
     app.run(debug=True, host="127.0.0.1", port=5000)
