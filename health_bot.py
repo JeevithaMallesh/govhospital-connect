@@ -86,21 +86,26 @@ def find_hospitals(db_path, message="", user_lat=None, user_lng=None, limit=3):
     return hospitals[:limit]
 
 
-def _local_fallback_reply(emergency, hospitals):
+def _local_fallback_reply(emergency, hospitals, message=""):
+    msg = (message or "").lower()
+
     if emergency:
         return (
-            "Urgent warning: Please call 108 immediately and go to the nearest District or Teaching Hospital emergency unit."
+            "Emergency alert: Please call 108 immediately and go to the nearest District or Teaching Hospital emergency department."
         )
-    hospital_names = ", ".join(h.get("name", "") for h in hospitals if h.get("name"))
-    base = (
-        f"The AI model is temporarily busy, so here are matching government hospitals ({hospital_names}). "
-        if hospital_names
-        else "The AI model is temporarily busy, but you can browse hospitals by district and taluk on the main page. "
-    )
-    return (
-        base
-        + "For mild symptoms, rest and stay hydrated; always confirm any over-the-counter medicine or dosage with a doctor or hospital pharmacist."
-    )
+
+    tips = []
+    if any(w in msg for w in ["fever", "temperature", "body pain", "headache"]):
+        tips.append("For mild fever or body ache, rest, drink plenty of fluids/ORS, and ask a doctor or pharmacist about common over-the-counter paracetamol if appropriate.")
+    if any(w in msg for w in ["cold", "cough", "sore throat", "throat"]):
+        tips.append("For mild cold or sore throat, warm fluids, rest, and saline gargles or steam can help; check with a pharmacist or doctor before taking cold medications.")
+    if any(w in msg for w in ["acidity", "stomach", "gas", "indigestion", "nausea", "vomit"]):
+        tips.append("For mild acidity or stomach upset, eat light meals, stay hydrated with water or ORS, and consult a doctor or pharmacist regarding antacids or ORS.")
+
+    if not tips:
+        tips.append("For mild symptoms, rest and stay hydrated; always confirm any medicine or dosage with a doctor or hospital pharmacist.")
+
+    return f"{' '.join(tips)} Check the matching hospital cards below for details and directions."
 
 
 def generate_bot_reply(db_path, message, user_lat=None, user_lng=None, lang="en"):
@@ -137,12 +142,11 @@ def generate_bot_reply(db_path, message, user_lat=None, user_lng=None, lang="en"
     system_instruction = (
         f"You are HealthBot inside GovHospital Connect for Hassan and Ramanagara districts in Karnataka. "
         f"Respond clearly and concisely in {target_lang}. "
-        f"1) Help users find relevant government hospitals from the provided database list. "
+        f"1) Do NOT list, name, or write addresses or phone numbers of hospitals in your text reply—the UI automatically renders interactive hospital cards below your message. Simply refer the user to the hospital cards below. "
         f"2) If the user describes mild symptoms, share general self-care and common over-the-counter (OTC) relief options "
         f"(such as hydration/ORS, paracetamol for mild fever, antacids for acidity) and always advise confirming medicines/dosage with a doctor or hospital pharmacist. "
         f"3) If emergency is true or severe red-flag symptoms appear, immediately urge calling 108 and going to emergency care."
     )
-
     prompt = (
         f"User message: {message}\n"
         f"Emergency detected: {emergency}\n"
