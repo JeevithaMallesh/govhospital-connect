@@ -446,6 +446,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let currentLang = localStorage.getItem("ghc_lang") || "en";
     if (!SUPPORTED_LANGS.includes(currentLang)) currentLang = "en";
+    let hasSearchedHospitals = false;
 
     function t(key) {
         return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
@@ -572,6 +573,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const markersLayer = L.layerGroup().addTo(map);
 
+    function renderInitialHospitalPrompt() {
+        currentFilteredHospitals = [];
+        if (hospitalCountText) {
+            hospitalCountText.textContent = "Select a district, then click Search Hospitals.";
+        }
+        if (hospitalsGrid) {
+            hospitalsGrid.innerHTML = `<div class="card" style="--i:0"><p>Select a district and click <strong>Search Hospitals</strong> to display matching hospitals.</p></div>`;
+        }
+        renderMarkers([]);
+    }
+
     function applyTranslations() {
         document.documentElement.lang = currentLang;
         if (langSelect && langSelect.value !== currentLang) {
@@ -594,7 +606,11 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         populateTaluksForDistrict(talukFilter.value);
-        renderHospitals();
+        if (hasSearchedHospitals) {
+            renderHospitals();
+        } else {
+            renderInitialHospitalPrompt();
+        }
         renderBloodBanks();
     }
 
@@ -672,14 +688,24 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function populateTaluksForDistrict(preserveValue = "") {
         const dName = getSelectedDistrictRawName();
-        let taluks = [];
+        const talukWrapper = talukFilter ? talukFilter.closest(".filter-group, .form-group, .field, div") : null;
 
-        if (dName && DISTRICT_TALUKS[dName]) {
-            taluks = DISTRICT_TALUKS[dName];
-        } else {
-            taluks = Object.values(DISTRICT_TALUKS).flat();
+        if (!dName || !DISTRICT_TALUKS[dName]) {
+            talukFilter.innerHTML = `<option value="">${t("opt_all_taluks")}</option>`;
+            talukFilter.value = "";
+            talukFilter.disabled = true;
+            if (talukWrapper && talukWrapper !== hospitalsGrid) {
+                talukWrapper.style.display = "none";
+            }
+            return;
         }
 
+        talukFilter.disabled = false;
+        if (talukWrapper && talukWrapper !== hospitalsGrid) {
+            talukWrapper.style.display = "";
+        }
+
+        const taluks = DISTRICT_TALUKS[dName];
         talukFilter.innerHTML = `<option value="">${t("opt_all_taluks")}</option>`;
         taluks.forEach((tName) => {
             const opt = document.createElement("option");
@@ -688,8 +714,10 @@ document.addEventListener("DOMContentLoaded", function () {
             talukFilter.appendChild(opt);
         });
 
-        if (preserveValue) {
+        if (preserveValue && taluks.includes(preserveValue)) {
             talukFilter.value = preserveValue;
+        } else {
+            talukFilter.value = "";
         }
     }
 
@@ -906,20 +934,23 @@ document.addEventListener("DOMContentLoaded", function () {
         renderBloodBanks();
     }
 
-    districtFilter.addEventListener("change", async () => {
+    districtFilter.addEventListener("change", () => {
         populateTaluksForDistrict("");
-        await runHospitalSearch();
+        if (hasSearchedHospitals) {
+            hasSearchedHospitals = false;
+            renderInitialHospitalPrompt();
+        }
     });
 
-    talukFilter.addEventListener("change", renderHospitals);
-
     searchHospitalsBtn.addEventListener("click", async () => {
+        hasSearchedHospitals = true;
         await runHospitalSearch();
     });
 
     searchInput.addEventListener("keydown", async (e) => {
         if (e.key === "Enter") {
             e.preventDefault();
+            hasSearchedHospitals = true;
             await runHospitalSearch();
         }
     });
@@ -935,7 +966,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     (async () => {
         populateTaluksForDistrict("");
-        await runHospitalSearch();
+        renderInitialHospitalPrompt();
         await fetchBloodBanks();
         applyTranslations();
     })();
