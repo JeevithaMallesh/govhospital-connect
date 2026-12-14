@@ -34,13 +34,12 @@
             </a>
 
             <nav class="nav-links">
-                <a href="{{ url_for('index') }}#hospitals" data-nav-view="hospitals" data-i18n="nav_hospitals">🏥 Hospitals</a>
-                <a href="{{ url_for('index') }}#blood-banks" data-nav-view="blood-banks" data-i18n="nav_blood_banks">🩸 Blood Banks</a>
-                <a href="{{ url_for('index') }}#map" data-nav-view="map" data-i18n="nav_map">🗺️ Map</a>
-                <a href="{{ url_for('index') }}#free-care" data-nav-view="free-care" data-i18n="nav_free_care">🛡️ Free Care</a>
-                <button type="button" id="langToggleBtn" class="btn btn-sm btn-outline lang-btn" title="Switch Language (English / Hindi / Kannada)">
-                    🌐 EN
-                </button>
+                <label for="langSelect" class="sr-only">Language</label>
+                <select id="langSelect" class="btn btn-sm btn-outline lang-select" aria-label="Select Language">
+                    <option value="en">🌐 EN</option>
+                    <option value="hi">🌐 HI (हिन्दी)</option>
+                    <option value="kn">🌐 KN (ಕನ್ನಡ)</option>
+                </select>
                 {% if session.get('admin_logged_in') %}
                     <a href="{{ url_for('admin_dashboard') }}" class="btn btn-sm btn-outline" data-i18n="nav_admin_panel">Admin Panel</a>
                     <a href="{{ url_for('admin_logout') }}" class="btn btn-sm btn-primary" data-i18n="nav_logout">Logout</a>
