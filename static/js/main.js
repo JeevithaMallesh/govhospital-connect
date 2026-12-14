@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded", function () {
-    const langToggleBtn = document.getElementById("langToggleBtn");
+    const langSelect = document.getElementById("langSelect");
 
     const districtFilter = document.getElementById("districtFilter");
     const talukFilter = document.getElementById("talukFilter");
@@ -14,12 +14,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const hospitalCountText = document.getElementById("hospitalCountText");
     const bloodBanksGrid = document.getElementById("bloodBanksGrid");
 
-    const LANG_ORDER = ["en", "hi", "kn"];
-    const LANG_BUTTON_LABELS = {
-        en: "🌐 EN",
-        hi: "🌐 हिंदी",
-        kn: "🌐 ಕನ್ನಡ"
-    };
+    const SUPPORTED_LANGS = ["en", "hi", "kn"];
 
     const DISTRICTS_I18N = {
         Hassan: { en: "Hassan", hi: "हासन", kn: "ಹಾಸನ" },
@@ -450,7 +445,7 @@ document.addEventListener("DOMContentLoaded", function () {
     };
 
     let currentLang = localStorage.getItem("ghc_lang") || "en";
-    if (!I18N[currentLang]) currentLang = "en";
+    if (!SUPPORTED_LANGS.includes(currentLang)) currentLang = "en";
 
     function t(key) {
         return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
@@ -579,8 +574,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function applyTranslations() {
         document.documentElement.lang = currentLang;
-        if (langToggleBtn) {
-            langToggleBtn.textContent = LANG_BUTTON_LABELS[currentLang] || LANG_BUTTON_LABELS.en;
+        if (langSelect && langSelect.value !== currentLang) {
+            langSelect.value = currentLang;
         }
 
         document.querySelectorAll("[data-i18n]").forEach((el) => {
@@ -603,12 +598,19 @@ document.addEventListener("DOMContentLoaded", function () {
         renderBloodBanks();
     }
 
-    if (langToggleBtn) {
-        langToggleBtn.addEventListener("click", () => {
-            const idx = LANG_ORDER.indexOf(currentLang);
-            currentLang = LANG_ORDER[(idx + 1) % LANG_ORDER.length];
-            localStorage.setItem("ghc_lang", currentLang);
-            applyTranslations();
+    function setLanguage(nextLang) {
+        if (!SUPPORTED_LANGS.includes(nextLang)) return;
+        currentLang = nextLang;
+        localStorage.setItem("ghc_lang", currentLang);
+        applyTranslations();
+    }
+
+    window.setLanguage = setLanguage;
+
+    if (langSelect) {
+        langSelect.value = currentLang;
+        langSelect.addEventListener("change", (e) => {
+            setLanguage(e.target.value);
         });
     }
 
