@@ -510,7 +510,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     const DISTRICT_TALUKS = {
-        "Hassan": [
+        Hassan: [
             "Hassan",
             "Alur",
             "Arkalgud",
@@ -520,7 +520,7 @@ document.addEventListener("DOMContentLoaded", function () {
             "Holenarasipura",
             "Sakaleshpura"
         ],
-        "Ramanagara": [
+        Ramanagara: [
             "Ramanagara",
             "Channapatna",
             "Kanakapura",
@@ -565,6 +565,8 @@ document.addEventListener("DOMContentLoaded", function () {
     let allFetchedHospitals = [];
     let currentFilteredHospitals = [];
     let currentBloodBanks = [];
+    let mapHospitals = [];
+    let mapBloodBanks = [];
 
     const map = L.map("locatorMap").setView([12.88, 76.68], 8);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -581,7 +583,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (hospitalsGrid) {
             hospitalsGrid.innerHTML = `<div class="card" style="--i:0"><p>Select a district and click <strong>Search Hospitals</strong> to display matching hospitals.</p></div>`;
         }
-        renderMarkers([]);
+        renderMarkers(mapHospitals);
     }
 
     function applyTranslations() {
@@ -653,7 +655,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (target === "map") {
             setTimeout(() => {
                 map.invalidateSize();
-                renderMarkers(currentFilteredHospitals);
+                renderMarkers(hasSearchedHospitals ? currentFilteredHospitals : mapHospitals);
             }, 60);
         }
 
@@ -753,9 +755,17 @@ document.addEventListener("DOMContentLoaded", function () {
         markersLayer.clearLayers();
         const bounds = [];
 
-        hospitalsToShow.forEach((h) => {
-            if (h.latitude && h.longitude) {
-                const marker = L.circleMarker([h.latitude, h.longitude], {
+        const hospitalList = Array.isArray(hospitalsToShow) && hospitalsToShow.length > 0
+            ? hospitalsToShow
+            : mapHospitals;
+
+        const bloodBankList = mapBloodBanks.length > 0 ? mapBloodBanks : currentBloodBanks;
+
+        hospitalList.forEach((h) => {
+            const lat = Number(h.latitude);
+            const lng = Number(h.longitude);
+            if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0) {
+                const marker = L.circleMarker([lat, lng], {
                     radius: 9,
                     fillColor: "#0284c7",
                     color: "#ffffff",
@@ -769,17 +779,19 @@ document.addEventListener("DOMContentLoaded", function () {
                     <span>${locDistrict(h.district_name)} • ${locCategory(h.category)}</span><br>
                     <small>${locTitleText(h.address)}</small><br><br>
                     <a href="/hospital/${h.id}">${t("details_btn")}</a> &nbsp;|&nbsp;
-                    <a href="${googleMapsUrl(h.latitude, h.longitude)}" target="_blank" rel="noopener">${t("maps_btn")}</a>
+                    <a href="${googleMapsUrl(lat, lng)}" target="_blank" rel="noopener">${t("maps_btn")}</a>
                 `);
                 marker.addTo(markersLayer);
-                bounds.push([h.latitude, h.longitude]);
+                bounds.push([lat, lng]);
             }
         });
 
-        currentBloodBanks.forEach((b) => {
-            if (b.latitude && b.longitude) {
+        bloodBankList.forEach((b) => {
+            const lat = Number(b.latitude);
+            const lng = Number(b.longitude);
+            if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0) {
                 const ownLabel = b.ownership === "Government" ? t("gov_label") : t("nongov_label");
-                const marker = L.circleMarker([b.latitude, b.longitude], {
+                const marker = L.circleMarker([lat, lng], {
                     radius: 9,
                     fillColor: "#dc2626",
                     color: "#ffffff",
@@ -792,10 +804,10 @@ document.addEventListener("DOMContentLoaded", function () {
                     <strong>🩸 ${locTitleText(b.name)}</strong><br>
                     <span>${locDistrict(b.district_name)} • ${ownLabel}</span><br>
                     <small>${locTitleText(b.address)}</small><br><br>
-                    <a href="${googleMapsUrl(b.latitude, b.longitude)}" target="_blank" rel="noopener">${t("maps_btn")}</a>
+                    <a href="${googleMapsUrl(lat, lng)}" target="_blank" rel="noopener">${t("maps_btn")}</a>
                 `);
                 marker.addTo(markersLayer);
-                bounds.push([b.latitude, b.longitude]);
+                bounds.push([lat, lng]);
             }
         });
 
@@ -829,7 +841,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (filtered.length === 0) {
             hospitalsGrid.innerHTML = `<div class="card" style="--i:0"><p>${t("no_hospitals")(talukLabel)}</p></div>`;
-            renderMarkers([]);
+            renderMarkers(mapHospitals);
             return;
         }
 
@@ -914,6 +926,18 @@ document.addEventListener("DOMContentLoaded", function () {
         }).join("");
     }
 
+    async function fetchMapMarkers() {
+        try {
+            const res = await fetch("/api/map-markers");
+            if (!res.ok) return;
+            const data = await res.json();
+            mapHospitals = Array.isArray(data.hospitals) ? data.hospitals : [];
+            mapBloodBanks = Array.isArray(data.blood_banks) ? data.blood_banks : [];
+        } catch (err) {
+            console.error("Failed to fetch map markers:", err);
+        }
+    }
+
     async function runHospitalSearch() {
         const districtId = districtFilter.value;
         const params = new URLSearchParams();
@@ -966,8 +990,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     (async () => {
         populateTaluksForDistrict("");
+        await Promise.all([fetchMapMarkers(), fetchBloodBanks()]);
         renderInitialHospitalPrompt();
-        await fetchBloodBanks();
         applyTranslations();
     })();
 });

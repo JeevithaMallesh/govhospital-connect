@@ -5,9 +5,12 @@ from functools import wraps
 from flask import Flask, render_template, request, jsonify, redirect, url_for, session, flash
 from werkzeug.security import check_password_hash
 from database import get_db_connection, init_db
+from health_bot import generate_bot_reply
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "karnataka-gov-health-locator-secret-key-change-in-prod")
+
+DB_PATH = "health_locator.db"
 
 # Initialize SQLite database on startup
 init_db()
@@ -163,6 +166,37 @@ def api_blood_banks():
 
     conn.close()
     return jsonify(results)
+
+
+@app.route("/api/map-markers")
+def api_map_markers():
+    conn = get_db_connection()
+    hospitals = [
+        dict(r) for r in conn.execute("""
+            SELECT h.id, h.name, h.category, h.address, h.phone,
+                   h.latitude, h.longitude, d.name AS district_name
+            FROM hospitals h
+            LEFT JOIN districts d ON h.district_id = d.id
+            WHERE h.latitude IS NOT NULL AND h.longitude IS NOT NULL
+              AND h.latitude != 0 AND h.longitude != 0
+            ORDER BY h.id ASC
+        """).fetchall()
+    ]
+
+    blood_banks = [
+        dict(r) for r in conn.execute("""
+            SELECT b.id, b.name, b.ownership, b.address, b.phone,
+                   b.latitude, b.longitude, d.name AS district_name
+            FROM blood_banks b
+            LEFT JOIN districts d ON b.district_id = d.id
+            WHERE b.latitude IS NOT NULL AND b.longitude IS NOT NULL
+              AND b.latitude != 0 AND b.longitude != 0
+            ORDER BY b.id ASC
+        """).fetchall()
+    ]
+    conn.close()
+
+    return jsonify({"hospitals": hospitals, "blood_banks": blood_banks})
 
 
 # -------------------- ADMIN AUTHENTICATION & DASHBOARD --------------------
@@ -404,10 +438,6 @@ def delete_blood_bank(bank_id):
     flash("Blood bank deleted.", "warning")
     return redirect(url_for("admin_dashboard"))
 
-from health_bot import generate_bot_reply
-
-DB_PATH = "health_locator.db"
-
 
 @app.route("/api/chat", methods=["POST"])
 def api_chat():
@@ -431,6 +461,7 @@ def api_chat():
         return jsonify(result)
     except Exception as exc:
         return jsonify({"reply": f"Chat error: {exc}", "emergency": False, "hospitals": []}), 500
+
 
 if __name__ == "__main__":
     app.run(debug=True, host="127.0.0.1", port=5000)
