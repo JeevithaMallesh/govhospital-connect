@@ -37,8 +37,8 @@
                 <label for="langSelect" class="sr-only">Language</label>
                 <select id="langSelect" class="btn btn-sm btn-outline lang-select" aria-label="Select Language">
                     <option value="en">🌐 EN</option>
-                    <option value="hi">🌐 HI (हिन्दी)</option>
                     <option value="kn">🌐 KN (ಕನ್ನಡ)</option>
+                    <option value="hi">🌐 HI (हिन्दी)</option>
                 </select>
                 {% if session.get('admin_logged_in') %}
                     <a href="{{ url_for('admin_dashboard') }}" class="btn btn-sm btn-outline" data-i18n="nav_admin_panel">Admin Panel</a>
